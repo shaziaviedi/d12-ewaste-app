@@ -1,0 +1,52 @@
+[
+  {
+    "id": "hand_tools",
+    "label": "Hand tools",
+    "scope": "tools"
+  },
+  {
+    "id": "cutting_tools",
+    "label": "Scissors, cutters & hobby knives",
+    "scope": "tools"
+  },
+  {
+    "id": "rulers_measuring",
+    "label": "Rulers & measuring tape",
+    "scope": "tools"
+  },
+  {
+    "id": "measurement",
+    "label": "Meters, calipers & test gear",
+    "scope": "tools"
+  },
+  {
+    "id": "soldering",
+    "label": "Soldering & rework",
+    "scope": "tools"
+  },
+  {
+    "id": "other",
+    "label": "Other tools",
+    "scope": "tools"
+  },
+  {
+    "id": "wires",
+    "label": "Wires",
+    "scope": "materials"
+  },
+  {
+    "id": "speakers",
+    "label": "Speakers",
+    "scope": "materials"
+  },
+  {
+    "id": "sensors",
+    "label": "Sensors",
+    "scope": "materials"
+  },
+  {
+    "id": "other_parts",
+    "label": "Other parts",
+    "scope": "materials"
+  }
+]

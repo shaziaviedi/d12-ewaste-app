@@ -1,0 +1,152 @@
+/**
+ * Global design tokens — Parsons-inspired dark UI.
+ * Primary palette: Parsons Red (web #e42a1d), black, white.
+ */
+
+@font-face {
+  font-family: 'Neue Display';
+  src: url('../../assets/fonts/NeueDisplay-Wide.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neue Display Ultra';
+  src: url('../../assets/fonts/NeueDisplay-Ultra.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neue Display Random';
+  src: url('../../assets/fonts/NeueDisplay-Random.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neue';
+  src: url('../../assets/fonts/Neue-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* —— Core palette (New School — no green accents) —— */
+  --red: #e42a1d;
+  --black: #000000;
+  --white: #ffffff;
+  --warm: #ff665e;
+  --blue: #39499c;
+  --green: #2d9f72;
+
+  /* —— Surfaces (near-black stack + elevated cards) —— */
+  --surface-base: #030303;
+  --surface-deep: #080809;
+  --surface-raised: #0e0e12;
+  --surface-elevated: #13131a;
+  --surface-card: #17171f;
+  --surface-card-hover: #1d1d27;
+  --surface-glass: color-mix(in srgb, var(--surface-raised) 78%, transparent);
+  --surface-modal: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--surface-elevated) 96%, var(--black)) 0%,
+    color-mix(in srgb, var(--surface-card) 92%, var(--black)) 100%
+  );
+
+  /* —— Borders (subtle, tech-clean) —— */
+  --border-hairline: color-mix(in srgb, var(--white) 6%, transparent);
+  --border-subtle: color-mix(in srgb, var(--white) 10%, transparent);
+  --border-muted: color-mix(in srgb, var(--white) 14%, transparent);
+  --border-strong: color-mix(in srgb, var(--white) 22%, transparent);
+
+  /* —— Text —— */
+  --text-primary: color-mix(in srgb, var(--white) 93%, var(--black));
+  --text-muted: color-mix(in srgb, var(--white) 52%, var(--black));
+  --text-label: color-mix(in srgb, var(--white) 44%, var(--black));
+
+  /* —— Gradients (sparing: blue→black mesh + warm accent pulls) —— */
+  --gradient-page: radial-gradient(
+      ellipse 105% 75% at 82% -18%,
+      color-mix(in srgb, var(--blue) 26%, transparent) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      ellipse 65% 45% at -5% 5%,
+      color-mix(in srgb, var(--red) 14%, transparent) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      ellipse 90% 55% at 50% 108%,
+      color-mix(in srgb, var(--blue) 14%, transparent) 0%,
+      transparent 52%
+    ),
+    linear-gradient(168deg, var(--surface-deep) 0%, var(--surface-base) 48%, var(--black) 100%);
+
+  --gradient-warm: linear-gradient(118deg, var(--red) 0%, var(--warm) 100%);
+  --gradient-cool-deep: linear-gradient(
+    152deg,
+    color-mix(in srgb, var(--blue) 72%, var(--black)) 0%,
+    var(--black) 68%
+  );
+
+  /* Thin accent strip: majority Parsons red, blue cap at trailing edge */
+  --gradient-accent-line: linear-gradient(
+    90deg,
+    var(--red) 0%,
+    var(--red) 78%,
+    color-mix(in srgb, var(--red) 40%, var(--blue)) 92%,
+    var(--blue) 100%
+  );
+
+  /* Card / button sheen */
+  --gradient-card-top: linear-gradient(
+    175deg,
+    color-mix(in srgb, var(--white) 7%, transparent) 0%,
+    transparent 42%
+  );
+
+  /* —— Typography —— */
+  --font-display: 'Neue Display', 'Neue', 'Helvetica Neue', helvetica, arial, sans-serif;
+  --font-display-ultra: 'Neue Display Ultra', 'Neue Display', 'Neue', 'Helvetica Neue', helvetica,
+    sans-serif;
+  --font-display-random: 'Neue Display Random', 'Neue Display', 'Neue', 'Helvetica Neue', helvetica,
+    sans-serif;
+  --font-sans: 'Neue', 'Helvetica Neue', helvetica, arial, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-heading: 800;
+
+  --text-body: 0.9375rem;
+  --text-heading-page: clamp(1.45rem, 3.4vw, 1.85rem);
+  --text-heading-modal: 1.22rem;
+  --text-heading-card: 0.96rem;
+  --leading-body: 1.48;
+  --leading-heading: 1.16;
+
+  --tracking-ui: 0.07em;
+  --tracking-label: 0.11em;
+  --tracking-tight: -0.025em;
+
+  /* —— Radius —— */
+  --radius-card: 18px;
+  --radius-btn: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+
+  /* —— Shadow (soft, minimal — avoid heavy drops) —— */
+  --shadow-soft: 0 2px 14px rgba(0, 0, 0, 0.18);
+  --shadow-elevated: 0 8px 28px rgba(0, 0, 0, 0.24);
+
+  --top-bar-h: 58px;
+  --transition-fast: 160ms ease;
+  --transition-drawer: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-modal: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}

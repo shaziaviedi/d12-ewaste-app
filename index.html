@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D12 E-Waste</title>
+  <link rel="stylesheet" href="./src/styles/tokens.css" />
+  <link rel="stylesheet" href="./src/styles/base.css" />
+  <link rel="stylesheet" href="./src/styles/layout.css" />
+  <link rel="stylesheet" href="./src/styles/components.css" />
+  <link rel="stylesheet" href="./src/styles/pages.css" />
+</head>
+<body>
+  <main id="app" class="app-root app--boot">
+    <noscript>
+      <p style="margin:0;padding:24px;background:#000;color:#fff;font-family:&quot;Neue&quot;,&quot;Neue Display&quot;,&quot;Helvetica Neue&quot;,helvetica,sans-serif;">
+        Enable JavaScript for D12 Tool Reserve.
+      </p>
+    </noscript>
+    <div class="boot-visible" aria-hidden="true">
+      <header class="top-bar top-bar--static-fallback">
+        <span class="top-bar__btn-fake" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+        </span>
+        <img class="top-bar__logo" src="./assets/images/tns-logo-ko.png" alt="" decoding="async" />
+        <div class="top-bar__title-wrap">
+          <h1 class="top-bar__title">D12 Tool Reserve</h1>
+        </div>
+        <span class="top-bar__btn-fake" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+        </span>
+      </header>
+      <div class="main-scroll-fallback">
+        <p class="boot-visible__msg">
+          Loading app shell… If this text stays visible, JavaScript did not run (check Live Preview / module path).
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <div id="modal-root" class="modal-root" aria-live="polite"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+[
+  {
+    "id": "tool-claw-hammer",
+    "name": "Claw hammer",
+    "category": "hand_tools",
+    "homeLocation": "Cabinet A · Bin 3",
+    "status": "available",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Claw-hammer.jpg/480px-Claw-hammer.jpg"
+  },
+  {
+    "id": "tool-adjustable-wrench",
+    "name": "Adjustable wrench set",
+    "category": "hand_tools",
+    "homeLocation": "Pegboard · Row 2",
+    "status": "checked_out",
+    "checkedOutMeta": {
+      "borrower": "M. Chen",
+      "dueDate": "2026-05-20",
+      "note": "Senior studio bench"
+    },
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Wrench_chrome.jpg/440px-Wrench_chrome.jpg"
+  },
+  {
+    "id": "tool-hakko-station",
+    "name": "Hakko soldering station",
+    "category": "soldering",
+    "homeLocation": "Electronics bay · Station 1",
+    "status": "available",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Soldering_iron_station.jpg/440px-Soldering_iron_station.jpg"
+  },
+  {
+    "id": "tool-hot-air-rework",
+    "name": "Hot-air rework station",
+    "category": "soldering",
+    "homeLocation": "Electronics bay · Station 2",
+    "status": "checked_out",
+    "checkedOutMeta": {
+      "borrower": "J. Ortiz",
+      "dueDate": "2026-05-12"
+    }
+  },
+  {
+    "id": "tool-fluke-multimeter",
+    "name": "Fluke multimeter",
+    "category": "measurement",
+    "homeLocation": "Measurement drawer · D4",
+    "status": "available",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Digital_multimeter.jpg/440px-Digital_multimeter.jpg"
+  },
+  {
+    "id": "tool-digital-calipers",
+    "name": "Digital calipers",
+    "category": "measurement",
+    "homeLocation": "Measurement drawer · D4",
+    "status": "available",
+    "stockQuantity": 12
+  },
+  {
+    "id": "tool-rolling-cart",
+    "name": "Rolling tool cart",
+    "category": "other",
+    "homeLocation": "Floor · south wall",
+    "status": "available"
+  },
+  {
+    "id": "tool-bench-vise",
+    "name": "Bench vise",
+    "category": "other",
+    "homeLocation": "Wood bay · Bench 2",
+    "status": "available"
+  }
+]

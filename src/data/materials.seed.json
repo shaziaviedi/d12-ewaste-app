@@ -1,0 +1,73 @@
+[
+  {
+    "id": "mat-hookup-kit",
+    "name": "Solid-core hook-up wire kit",
+    "category": "wires",
+    "condition": "reusable",
+    "quantity": 4
+  },
+  {
+    "id": "mat-jumper-bundle",
+    "name": "Breadboard jumper wires",
+    "category": "wires",
+    "condition": "reusable",
+    "quantity": 120
+  },
+  {
+    "id": "mat-servo-extension",
+    "name": "Servo extension leads (300mm)",
+    "category": "wires",
+    "condition": "repairable",
+    "quantity": 18
+  },
+  {
+    "id": "mat-fullrange-4",
+    "name": "4\" full-range drivers",
+    "category": "speakers",
+    "condition": "reusable",
+    "quantity": 6,
+    "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Speaker_Icon.svg/480px-Speaker_Icon.svg.png"
+  },
+  {
+    "id": "mat-tweeter-pair",
+    "name": "Silk-dome tweeters (pair)",
+    "category": "speakers",
+    "condition": "unknown",
+    "quantity": 2
+  },
+  {
+    "id": "mat-subwoofer-8",
+    "name": "8\" subwoofer (ported box)",
+    "category": "speakers",
+    "condition": "repairable",
+    "quantity": 1
+  },
+  {
+    "id": "mat-pir-motion",
+    "name": "PIR motion sensors",
+    "category": "sensors",
+    "condition": "reusable",
+    "quantity": 9
+  },
+  {
+    "id": "mat-temp-humidity",
+    "name": "Temp/humidity I²C modules",
+    "category": "sensors",
+    "condition": "reusable",
+    "quantity": 15
+  },
+  {
+    "id": "mat-distance-tof",
+    "name": "Time-of-flight distance sensors",
+    "category": "sensors",
+    "condition": "unknown",
+    "quantity": 5
+  },
+  {
+    "id": "mat-hardware-mix",
+    "name": "Assorted standoffs & heatsinks",
+    "category": "other_parts",
+    "condition": "reusable",
+    "quantity": 1
+  }
+]
