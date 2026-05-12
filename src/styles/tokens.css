@@ -71,10 +71,10 @@
   --text-muted: color-mix(in srgb, var(--white) 52%, var(--black));
   --text-label: color-mix(in srgb, var(--white) 44%, var(--black));
 
-  /* —— Gradients (sparing: blue→black mesh + warm accent pulls) —— */
+  /* —— Gradients (warm mesh + red accent lines fading to slight white) —— */
   --gradient-page: radial-gradient(
       ellipse 105% 75% at 82% -18%,
-      color-mix(in srgb, var(--blue) 26%, transparent) 0%,
+      color-mix(in srgb, var(--white) 14%, transparent) 0%,
       transparent 52%
     ),
     radial-gradient(
@@ -84,7 +84,7 @@
     ),
     radial-gradient(
       ellipse 90% 55% at 50% 108%,
-      color-mix(in srgb, var(--blue) 14%, transparent) 0%,
+      color-mix(in srgb, var(--white) 10%, transparent) 0%,
       transparent 52%
     ),
     linear-gradient(168deg, var(--surface-deep) 0%, var(--surface-base) 48%, var(--black) 100%);
@@ -92,17 +92,25 @@
   --gradient-warm: linear-gradient(118deg, var(--red) 0%, var(--warm) 100%);
   --gradient-cool-deep: linear-gradient(
     152deg,
-    color-mix(in srgb, var(--blue) 72%, var(--black)) 0%,
+    color-mix(in srgb, var(--red) 42%, var(--black)) 0%,
     var(--black) 68%
   );
 
-  /* Thin accent strip: majority Parsons red, blue cap at trailing edge */
+  /* Thin accent strip: Parsons red → soft lift toward slight white */
   --gradient-accent-line: linear-gradient(
     90deg,
     var(--red) 0%,
-    var(--red) 78%,
-    color-mix(in srgb, var(--red) 40%, var(--blue)) 92%,
-    var(--blue) 100%
+    var(--red) 72%,
+    color-mix(in srgb, var(--red) 72%, var(--white)) 88%,
+    color-mix(in srgb, var(--white) 42%, var(--red)) 100%
+  );
+
+  /* Inventory tiles with no photo — same red → slight white language, softened for readability */
+  --gradient-tile-placeholder: linear-gradient(
+    152deg,
+    color-mix(in srgb, var(--red) 34%, var(--surface-deep)) 0%,
+    color-mix(in srgb, var(--surface-card) 90%, var(--black)) 46%,
+    color-mix(in srgb, var(--white) 16%, var(--surface-card)) 100%
   );
 
   /* Card / button sheen */
@@ -145,7 +153,12 @@
   --shadow-soft: 0 2px 14px rgba(0, 0, 0, 0.18);
   --shadow-elevated: 0 8px 28px rgba(0, 0, 0, 0.24);
 
-  --top-bar-h: 58px;
+  /* Main scroll area — horizontal inset + safe areas */
+  --page-padding-x: clamp(12px, 3.2vw, 20px);
+
+  /* Sticky header: safe area + equal vertical padding + inner row. Drawer uses --top-bar-h. */
+  --top-bar-pad-y: 14px;
+  --top-bar-h: calc(54px + (2 * var(--top-bar-pad-y)) + env(safe-area-inset-top, 0px));
   --transition-fast: 160ms ease;
   --transition-drawer: 280ms cubic-bezier(0.22, 1, 0.36, 1);
   --transition-modal: 280ms cubic-bezier(0.22, 1, 0.36, 1);

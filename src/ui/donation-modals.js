@@ -3,8 +3,9 @@
  */
 
 import { iconMinus, iconPlus } from './icons.js';
-import { dismissModal, revealModal, scheduleModalFocus } from './modal-mount.js';
+import { createFieldLabelWithImageUrlHelp } from './field-image-url-help.js';
 import { openModal } from './modal.js';
+import { appendRequiredAsterisk } from './field-required.js';
 
 /**
  * @param {Array<{ id?: string, label?: string, name?: string }>} materialCategories
@@ -16,6 +17,7 @@ import { openModal } from './modal.js';
  *   category: string,
  *   condition: string,
  *   quantity: number,
+ *   image: string,
  * }) => void} onSubmit
  */
 export function openAddDonationModal(materialCategories, onSubmit) {
@@ -191,6 +193,19 @@ export function openAddDonationModal(materialCategories, onSubmit) {
   qtyRow.append(btnMinus, qtyInput, btnPlus);
   qtySection.append(qtyLab, qtyRow);
 
+  const imgInput = document.createElement('input');
+  imgInput.id = 'add-donation-image-url';
+  imgInput.type = 'url';
+  imgInput.className = 'field__input';
+  imgInput.placeholder = 'Image URL https://… (optional)';
+  imgInput.autocomplete = 'off';
+  const imgField = document.createElement('div');
+  imgField.className = 'field add-donation-image';
+  imgField.append(
+    createFieldLabelWithImageUrlHelp({ inputId: 'add-donation-image-url' }),
+    imgInput,
+  );
+
   wrap.append(
     lede,
     mkFullField('Item name', itemNameIn),
@@ -199,6 +214,7 @@ export function openAddDonationModal(materialCategories, onSubmit) {
     catBlock,
     condBlock,
     qtySection,
+    imgField,
   );
 
   function validateDonationForm() {
@@ -256,6 +272,7 @@ export function openAddDonationModal(materialCategories, onSubmit) {
             category: catSel.value,
             condition: condSel.value,
             quantity: qty,
+            image: imgInput.value.trim(),
           });
           c();
         },
@@ -294,64 +311,22 @@ function formatMaterialCondition(cond) {
  * }) => void} onTakeConfirm
  */
 export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
-  const root = document.getElementById('modal-root');
-  if (!root) return;
-
   const availCap = Math.max(0, Math.floor(Number(material.quantity ?? 0)));
   const canTake = availCap >= 1;
 
-  const prevActive = document.activeElement;
+  const wrap = document.createElement('div');
+  wrap.className = 'add-donation-body material-info';
 
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  modal.setAttribute('role', 'dialog');
-  modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-labelledby', 'material-info-title');
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'modal__backdrop';
-
-  const dialog = document.createElement('div');
-  dialog.className = 'modal__dialog modal__dialog--checkout';
-
-  const shell = document.createElement('div');
-  shell.className = 'checkout-form material-info';
-
-  const close = () => {
-    document.removeEventListener('keydown', onKeydown);
-    dismissModal(modal, () => {
-      if (prevActive instanceof HTMLElement) prevActive.focus();
-    });
-  };
-
-  const onKeydown = (e) => {
-    if (e.key === 'Escape') close();
-  };
-  document.addEventListener('keydown', onKeydown);
-
-  backdrop.addEventListener('click', close);
-
-  const backBtn = document.createElement('button');
-  backBtn.type = 'button';
-  backBtn.className = 'checkout-form__back btn';
-  backBtn.textContent = 'Back';
-  backBtn.addEventListener('click', close);
-
-  const title = document.createElement('h2');
-  title.className = 'checkout-form__title';
-  title.id = 'material-info-title';
-  title.textContent = 'Materials Info';
-
-  const subtitle = document.createElement('p');
-  subtitle.className = 'checkout-form__subtitle';
-  subtitle.textContent =
-    'Listing details are read-only below. Enter student info and how many units to remove from inventory.';
+  const lede = document.createElement('p');
+  lede.className = 'add-donation-body__lede';
+  lede.textContent =
+    'Listing details below are read-only. Enter student info and how many units to remove from inventory.';
 
   const pillsRow = document.createElement('div');
   pillsRow.className = 'checkout-form__pills';
   const pillLab = document.createElement('span');
   pillLab.className = 'checkout-pill';
-  pillLab.textContent = 'Quantity';
+  pillLab.textContent = 'Available';
   const pillVal = document.createElement('span');
   pillVal.className = 'checkout-pill checkout-pill--value';
   pillVal.textContent = String(availCap);
@@ -370,12 +345,20 @@ export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
     return block;
   };
 
-  const mkSplitField = (topLabel, leftInput, rightInput, leftHint, rightHint) => {
+  const mkSplitField = (
+    topLabel,
+    leftInput,
+    rightInput,
+    leftHint,
+    rightHint,
+    { required = false } = {},
+  ) => {
     const block = document.createElement('div');
     block.className = 'checkout-form__field-block';
     const lab = document.createElement('p');
     lab.className = 'checkout-form__block-label';
-    lab.textContent = topLabel;
+    if (required) appendRequiredAsterisk(lab, topLabel);
+    else lab.textContent = topLabel;
     const row = document.createElement('div');
     row.className = 'checkout-form__split';
     const wrapL = document.createElement('div');
@@ -431,11 +414,12 @@ export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
   const lastNameIn = inp('', 'text');
   lastNameIn.autocomplete = 'family-name';
   const donorBlock = mkSplitField(
-    'Student Full Name',
+    'Student full name',
     firstNameIn,
     lastNameIn,
-    'First Name',
-    'Last Name',
+    'First name',
+    'Last name',
+    { required: canTake },
   );
 
   const studentIdIn = inp('', 'text');
@@ -444,8 +428,15 @@ export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
   idBlock.className = 'checkout-form__field-block';
   const idLab = document.createElement('p');
   idLab.className = 'checkout-form__block-label';
-  idLab.textContent = 'Student ID Number';
+  if (canTake) appendRequiredAsterisk(idLab, 'Student ID number');
+  else idLab.textContent = 'Student ID number';
   idBlock.append(idLab, studentIdIn);
+
+  if (canTake) {
+    firstNameIn.setAttribute('aria-required', 'true');
+    lastNameIn.setAttribute('aria-required', 'true');
+    studentIdIn.setAttribute('aria-required', 'true');
+  }
 
   if (!canTake) {
     firstNameIn.disabled = true;
@@ -456,12 +447,15 @@ export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
   let qty = canTake ? Math.min(1, availCap) : 0;
   const qtyInput = document.createElement('input');
   qtyInput.type = 'number';
+  qtyInput.id = 'material-info-qty-input';
   qtyInput.className = 'checkout-form__qty-input';
   qtyInput.min = canTake ? '1' : '0';
   qtyInput.max = String(availCap);
   qtyInput.value = String(qty);
   qtyInput.disabled = !canTake;
+  qtyInput.inputMode = 'numeric';
   qtyInput.setAttribute('aria-label', 'Units to take');
+  if (canTake) qtyInput.setAttribute('aria-required', 'true');
 
   function syncQtyDisplay() {
     if (!canTake) {
@@ -475,16 +469,16 @@ export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
   }
 
   qtyInput.addEventListener('change', syncQtyDisplay);
+  qtyInput.addEventListener('blur', syncQtyDisplay);
   qtyInput.addEventListener('input', () => {
     if (!canTake) return;
-    const raw = parseInt(qtyInput.value, 10);
-    if (Number.isFinite(raw) && raw > availCap) {
-      qtyInput.value = String(availCap);
-    }
+    const raw = qtyInput.value.trim();
+    if (raw === '') return;
+    const v = parseInt(raw, 10);
+    if (!Number.isFinite(v)) return;
+    if (v < 1) qtyInput.value = '1';
+    else if (v > availCap) qtyInput.value = String(availCap);
   });
-
-  const toolbar = document.createElement('div');
-  toolbar.className = 'checkout-form__toolbar';
 
   const btnMinus = document.createElement('button');
   btnMinus.type = 'button';
@@ -508,18 +502,20 @@ export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
     syncQtyDisplay();
   });
 
-  const btnTake = document.createElement('button');
-  btnTake.type = 'button';
-  btnTake.className = 'btn checkout-form__submit';
-  btnTake.textContent = 'Take';
-  btnTake.disabled = !canTake;
+  const qtySection = document.createElement('div');
+  qtySection.className = 'field add-donation-qty';
+  const qtyLab = document.createElement('label');
+  qtyLab.className = 'field__label';
+  qtyLab.htmlFor = 'material-info-qty-input';
+  if (canTake) appendRequiredAsterisk(qtyLab, 'Quantity to take');
+  else qtyLab.textContent = 'Quantity to take';
+  const qtyRow = document.createElement('div');
+  qtyRow.className = 'add-donation-qty__controls';
+  qtyRow.append(btnMinus, qtyInput, btnPlus);
+  qtySection.append(qtyLab, qtyRow);
 
-  toolbar.append(btnMinus, qtyInput, btnPlus, btnTake);
-
-  shell.append(
-    backBtn,
-    title,
-    subtitle,
+  wrap.append(
+    lede,
     pillsRow,
     itemBlock,
     catBlock,
@@ -528,17 +524,10 @@ export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
     hintNone,
     donorBlock,
     idBlock,
-    toolbar,
+    qtySection,
   );
 
-  dialog.appendChild(shell);
-  modal.append(backdrop, dialog);
-  root.appendChild(modal);
-  revealModal(modal);
-  if (canTake) scheduleModalFocus(firstNameIn);
-  else scheduleModalFocus(backBtn);
-
-  btnTake.addEventListener('click', () => {
+  function tryTake(close) {
     if (!canTake) return;
 
     const firstName = firstNameIn.value.trim();
@@ -571,5 +560,22 @@ export function openMaterialInfoModal(material, categoriesList, onTakeConfirm) {
       quantity: qty,
     });
     close();
+  }
+
+  openModal({
+    title: 'Materials info',
+    dialogClass: 'modal__dialog--checkout',
+    body: wrap,
+    actions: (close) =>
+      canTake
+        ? [
+            { label: 'Cancel', variant: 'ghost', onClick: (c) => c() },
+            {
+              label: 'Take',
+              variant: 'primary',
+              onClick: (c) => tryTake(c),
+            },
+          ]
+        : [{ label: 'Close', variant: 'ghost', onClick: (c) => c() }],
   });
 }

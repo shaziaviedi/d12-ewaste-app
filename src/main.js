@@ -62,6 +62,17 @@ function findMaterialDonationMatch(materials, itemName, category, condition) {
   });
 }
 
+function materialHasDisplayImage(m) {
+  try {
+    const raw = String(m?.image ?? '').trim();
+    if (!raw) return false;
+    const u = new URL(raw);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Single delegated listener (paint swaps innerHTML; listener stays attached).
  * @param {HTMLElement} outlet
@@ -81,7 +92,7 @@ function bindOutletInteractions(outlet) {
           id: newToolId(),
           name: payload.name,
           category: payload.category,
-          homeLocation: payload.homeLocation.trim() || 'Unassigned',
+          homeLocation: payload.homeLocation.trim(),
           status: 'available',
           stockQuantity,
         };
@@ -116,6 +127,17 @@ function bindOutletInteractions(outlet) {
           Math.max(1, Math.floor(Number(payload.quantity)) || 1),
         );
 
+        let optionalImage = '';
+        try {
+          const imageUrl = payload.image.trim();
+          const u = new URL(imageUrl);
+          if ((u.protocol === 'http:' || u.protocol === 'https:') && imageUrl) {
+            optionalImage = imageUrl;
+          }
+        } catch {
+          /* no valid image */
+        }
+
         const logBase = {
           type: 'material_donated',
           quantityAdded: qty,
@@ -130,10 +152,14 @@ function bindOutletInteractions(outlet) {
         if (match) {
           const prev = Number(match.quantity);
           const base = Number.isFinite(prev) ? prev : 0;
-          updateMaterial({
+          const patch = {
             id: match.id,
             quantity: base + qty,
-          });
+          };
+          if (optionalImage && !materialHasDisplayImage(match)) {
+            patch.image = optionalImage;
+          }
+          updateMaterial(patch);
           appendLog({
             ...logBase,
             materialId: match.id,
@@ -148,6 +174,9 @@ function bindOutletInteractions(outlet) {
             condition: payload.condition,
             quantity: qty,
           };
+          if (optionalImage) {
+            row.image = optionalImage;
+          }
           addMaterialRow(row);
           appendLog({
             ...logBase,

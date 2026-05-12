@@ -342,6 +342,11 @@ export function mountApp(root) {
     const showFilters = path === '/tools' || path === '/materials';
     filterSection.hidden = !showFilters;
 
+    const hideSearch = path === '/about';
+    searchBtn.hidden = hideSearch;
+    searchStrip.hidden = hideSearch;
+    if (hideSearch && searchOpen) setSearchOpen(false);
+
     if (prevChromePath !== path) {
       resetActiveCategorySilent();
       prevChromePath = path;

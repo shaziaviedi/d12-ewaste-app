@@ -1,10 +1,12 @@
 import {
   getActiveCategory,
+  getCategories,
   getEvents,
   getMaterials,
   getSearchQuery,
   getTools,
 } from './state.js';
+import { getStockTotal } from './tool-inventory.js';
 import { ICON_PLUS_HTML } from './ui/icons.js';
 
 function esc(s) {
@@ -41,30 +43,87 @@ function matchesSearchMaterial(item, q) {
   return hay.includes(needle);
 }
 
-function toolTile(item) {
+function categoryLabel(categories, categoryId) {
+  const id = String(categoryId ?? '');
+  const row = categories.find((c) => String(c.id ?? c.slug ?? '') === id);
+  if (row && (row.label != null || row.name != null)) {
+    return String(row.label ?? row.name ?? '').trim();
+  }
+  return id || '';
+}
+
+function formatConditionLabel(cond) {
+  const s = String(cond ?? '').toLowerCase();
+  if (s === 'reusable') return 'Reusable';
+  if (s === 'repairable') return 'Repairable';
+  if (s === 'unknown') return 'Unknown';
+  return String(cond ?? '').trim();
+}
+
+/**
+ * @param {object} item
+ * @param {ReturnType<typeof getCategories>} categories
+ */
+function toolHoverMetaLine(item, categories) {
+  const cat = categoryLabel(categories, item.category);
+  const loc = String(item.homeLocation ?? '').trim();
+  const qtyTotal = getStockTotal(item);
+  const parts = [];
+  if (cat) parts.push(cat);
+  if (loc) parts.push(loc);
+  parts.push(`Qty ${qtyTotal}`);
+  return parts.map((p) => esc(p)).join(' · ');
+}
+
+/**
+ * @param {object} item
+ * @param {ReturnType<typeof getCategories>} categories
+ */
+function materialHoverMetaLine(item, categories) {
+  const cat = categoryLabel(categories, item.category);
+  const cond = formatConditionLabel(item.condition);
+  const qtyRaw = item.quantity != null ? String(item.quantity) : '';
+  const qtyEsc = qtyRaw ? esc(qtyRaw) : '';
+  const parts = [];
+  if (cat) parts.push(esc(cat));
+  if (cond) parts.push(esc(cond));
+  if (qtyEsc) parts.push(`Qty ${qtyEsc}`);
+  return parts.join(' · ');
+}
+
+function toolTile(item, categories) {
   const id = esc(item.id);
   const name = esc(item.name ?? 'Untitled');
   const imgUrl = safeToolImageUrl(item.image);
+  const metaLine = toolHoverMetaLine(item, categories);
+  const nameSpan = `<span class="inventory-tile__hover-title">${name}</span>`;
+  const metaSpan = metaLine
+    ? `<span class="inventory-tile__meta">${metaLine}</span>`
+    : '';
 
   if (imgUrl) {
     const safeAttr = imgUrl.replace(/"/g, '&quot;');
     return `<button type="button" class="tool-tile tool-tile--photo" data-tool-id="${id}" aria-label="Open details for ${name}">
-      <span class="tool-tile__frame">
-        <img class="tool-tile__img" src="${safeAttr}" alt="" loading="lazy" decoding="async" />
-        <span class="tool-tile__hover-name">${name}</span>
+      <span class="tool-tile__frame tool-tile__frame--photo-bg">
+        <img class="tool-tile__bg-img" src="${safeAttr}" alt="" loading="lazy" decoding="async" />
+        <span class="tool-tile__hover-name">${nameSpan}${metaSpan}</span>
       </span>
     </button>`;
   }
 
   return `<button type="button" class="tool-tile tool-tile--placeholder" data-tool-id="${id}" aria-label="Open details for ${name}">
-    <span class="tool-tile__placeholder-inner">${name}</span>
+    <span class="tool-tile__frame tool-tile__frame--blank">
+      <span class="tool-tile__hover-name">${nameSpan}${metaSpan}</span>
+    </span>
   </button>`;
 }
 
 function addToolTile() {
   return `<button type="button" class="tool-tile tool-tile--add" data-action="add-tool" aria-label="Add tool">
-    <span class="tool-tile__add-plus" aria-hidden="true">${ICON_PLUS_HTML}</span>
-    <span class="tool-tile__add-text">Add Tool</span>
+    <span class="tool-tile__frame tool-tile__frame--add">
+      <span class="tool-tile__add-plus" aria-hidden="true">${ICON_PLUS_HTML}</span>
+      <span class="tool-tile__add-text">Add Tool</span>
+    </span>
   </button>`;
 }
 
@@ -75,40 +134,39 @@ function emptyToolsHint() {
   </div>`;
 }
 
-function materialStockTile(item) {
+function materialStockTile(item, categories) {
   const id = esc(item.id);
   const name = esc(item.name ?? 'Untitled');
   const imgUrl = safeToolImageUrl(item.image);
-  const qtyRaw = item.quantity != null ? String(item.quantity) : '';
-  const qtyEsc = qtyRaw ? esc(qtyRaw) : '';
-  const condEsc = esc(item.condition ?? '');
-  const metaBits = [condEsc, qtyEsc ? `Qty ${qtyEsc}` : ''].filter(Boolean).join(' · ');
+  const metaLine = materialHoverMetaLine(item, categories);
+  const nameSpan = `<span class="inventory-tile__hover-title">${name}</span>`;
+  const metaSpan = metaLine
+    ? `<span class="inventory-tile__meta">${metaLine}</span>`
+    : '';
 
   if (imgUrl) {
     const safeAttr = imgUrl.replace(/"/g, '&quot;');
     return `<button type="button" class="tool-tile tool-tile--photo" data-material-id="${id}" aria-label="Materials info for ${name}">
-      <span class="tool-tile__frame">
-        <img class="tool-tile__img" src="${safeAttr}" alt="" loading="lazy" decoding="async" />
-        <span class="tool-tile__hover-name"><span class="material-tile__hover-title">${name}</span>${
-          metaBits ? `<span class="material-tile__meta">${metaBits}</span>` : ''
-        }</span>
+      <span class="tool-tile__frame tool-tile__frame--photo-bg">
+        <img class="tool-tile__bg-img" src="${safeAttr}" alt="" loading="lazy" decoding="async" />
+        <span class="tool-tile__hover-name">${nameSpan}${metaSpan}</span>
       </span>
     </button>`;
   }
 
   return `<button type="button" class="tool-tile tool-tile--placeholder" data-material-id="${id}" aria-label="Materials info for ${name}">
-    <span class="tool-tile__placeholder-inner"><span class="material-tile__placeholder-title">${name}</span>${
-      metaBits
-        ? `<span class="material-tile__placeholder-meta">${metaBits}</span>`
-        : ''
-    }</span>
+    <span class="tool-tile__frame tool-tile__frame--blank">
+      <span class="tool-tile__hover-name">${nameSpan}${metaSpan}</span>
+    </span>
   </button>`;
 }
 
 function addDonationTile() {
   return `<button type="button" class="tool-tile tool-tile--donate-add" data-action="add-donation" aria-label="Add donation">
-    <span class="tool-tile__add-plus" aria-hidden="true">${ICON_PLUS_HTML}</span>
-    <span class="tool-tile__add-text">Add Donation</span>
+    <span class="tool-tile__frame tool-tile__frame--donate">
+      <span class="tool-tile__add-plus" aria-hidden="true">${ICON_PLUS_HTML}</span>
+      <span class="tool-tile__add-text">Add Donation</span>
+    </span>
   </button>`;
 }
 
@@ -122,6 +180,7 @@ function emptyMaterialsHint() {
 export function htmlToolsRoute() {
   const cat = getActiveCategory();
   const q = getSearchQuery();
+  const categories = getCategories().filter((c) => (c.scope ?? 'tools') === 'tools');
   let tools = getTools().filter((item) => {
     if (cat == null || cat === '') return true;
     return (item.category ?? '') === cat;
@@ -129,14 +188,14 @@ export function htmlToolsRoute() {
   tools = tools.filter((item) => matchesSearch(item, q));
 
   const tiles = [addToolTile()];
-  tools.forEach((item) => tiles.push(toolTile(item)));
+  tools.forEach((item) => tiles.push(toolTile(item, categories)));
 
   if (!tools.length) {
     tiles.push(emptyToolsHint());
   }
 
   return `
-    <p class="tools-layout-hint">Hover a photo tile to see the tool name.</p>
+    <p class="tools-layout-hint">Hover a photo tile for category, location, and quantity. Open a tile for full inventory (on shelf and with borrower).</p>
     <div class="card-grid">${tiles.join('')}</div>
   `;
 }
@@ -144,6 +203,7 @@ export function htmlToolsRoute() {
 export function htmlMaterialsRoute() {
   const cat = getActiveCategory();
   const q = getSearchQuery();
+  const categories = getCategories().filter((c) => (c.scope ?? 'tools') === 'materials');
   let materials = getMaterials().filter((item) => {
     if (cat == null || cat === '') return true;
     return (item.category ?? '') === cat;
@@ -151,14 +211,14 @@ export function htmlMaterialsRoute() {
   materials = materials.filter((item) => matchesSearchMaterial(item, q));
 
   const tiles = [addDonationTile()];
-  materials.forEach((item) => tiles.push(materialStockTile(item)));
+  materials.forEach((item) => tiles.push(materialStockTile(item, categories)));
 
   if (!materials.length) {
     tiles.push(emptyMaterialsHint());
   }
 
   return `
-    <p class="tools-layout-hint">Hover photo tiles for condition and quantity. Tap a material for Materials Info, or use Add Donation to log incoming hardware.</p>
+    <p class="tools-layout-hint">Hover a photo tile for category, condition, and quantity. Tiles without a photo show that on the card. Tap a material for Materials Info, or use Add Donation to log incoming hardware.</p>
     <div class="card-grid">${tiles.join('')}</div>
   `;
 }
@@ -222,55 +282,9 @@ export function htmlAboutRoute() {
 
   return `
     <div class="about-page">
-      <section class="about-hero" aria-labelledby="about-hero-heading">
-        <h2 id="about-hero-heading" class="about-hero__title">Small actions compound in shared spaces</h2>
-        <p class="about-hero__lede">Shared shops stay calmer when habits stay lightweight: put things where they belong, name what moves, and close the loop.</p>
-      </section>
-
-      <div class="about-pillars">
-        <article class="about-pillar">
-          <h3 class="about-pillar__title">Convenience becomes a system</h3>
-          <ul class="about-pillar__list">
-            <li>When putting gear back feels fast, benches stay usable, not buried.</li>
-            <li>Less hunting means fewer rushed grabs and damaged tools in piles.</li>
-            <li>Tiny time saved per person compounds across every class block.</li>
-          </ul>
-        </article>
-        <article class="about-pillar">
-          <h3 class="about-pillar__title">Sorting is care</h3>
-          <ul class="about-pillar__list">
-            <li>Separating reusable parts slows needless scrap and mixed junk drawers.</li>
-            <li>Clear bins reduce “unknown buckets” nobody trusts for the next build.</li>
-            <li>What you route at the cart shapes what gets rescued downstream.</li>
-          </ul>
-        </article>
-        <article class="about-pillar">
-          <h3 class="about-pillar__title">Return is part of making</h3>
-          <ul class="about-pillar__list">
-            <li>Finished work still owes the room what it borrowed.</li>
-            <li>Prompt returns keep kits ready for the next deadline, not ghost shortages.</li>
-            <li>Circulation beats hoarding; inventory only helps when it keeps moving.</li>
-          </ul>
-        </article>
-      </div>
-
-      <section class="about-section about-how" aria-labelledby="about-how-heading">
-        <h3 id="about-how-heading" class="about-section__heading">How this tool helps</h3>
-        <ul class="about-how__list">
-          <li><strong>Makes locations visible</strong>: home bins and labels cut mystery piles and misplacement.</li>
-          <li><strong>Adds a moment of reflection</strong>: checkout and return slow you just enough to notice what moved.</li>
-          <li><strong>Supports circulation</strong>: donate and take routes surplus parts back into use.</li>
-        </ul>
-      </section>
-
-      <aside class="about-safety" role="note">
-        <h3 class="about-safety__title">Safety note</h3>
-        <p class="about-safety__body">Batteries, swollen packs, punctured cells, and unknown liquids belong in designated hazardous streams, not mixed scrap. If something is powered, leaking, or unfamiliar, pause and ask staff before it hits a bin.</p>
-      </aside>
-
-      <section class="about-impact" aria-labelledby="about-impact-heading">
-        <h3 id="about-impact-heading" class="about-section__heading">Live impact</h3>
-        <p class="about-impact__note">Pulled from activity logged in <strong>this browser</strong> (today = local midnight).</p>
+      <section class="about-impact about-impact--lead" aria-labelledby="about-impact-heading">
+        <h2 id="about-impact-heading" class="about-impact__heading">Live impact</h2>
+        <p class="about-impact__note">D12 tool reserve and materials desk totals: today from local midnight; weekly from the past seven days.</p>
         <div class="about-impact__grid">
           <div class="about-impact__stat">
             <span class="about-impact__value">${esc(String(checkoutToday))}</span>
@@ -282,14 +296,60 @@ export function htmlAboutRoute() {
           </div>
           <div class="about-impact__stat">
             <span class="about-impact__value">${esc(String(donatedWeek))}</span>
-            <span class="about-impact__label">Donation units logged (7 days)</span>
+            <span class="about-impact__label">Donated units (7 days)</span>
           </div>
           <div class="about-impact__stat">
             <span class="about-impact__value">${esc(String(takenWeek))}</span>
-            <span class="about-impact__label">Material units taken (7 days)</span>
+            <span class="about-impact__label">Material taken (7 days)</span>
           </div>
         </div>
       </section>
+
+      <section class="about-hero" aria-labelledby="about-hero-heading">
+        <h2 id="about-hero-heading" class="about-hero__title">Small actions compound in shared spaces</h2>
+        <p class="about-hero__lede">Shared shops run smoother with simple habits: return items to their place, log what moved, and close the loop.</p>
+      </section>
+
+      <div class="about-pillars">
+        <article class="about-pillar">
+          <h3 class="about-pillar__title">Lightweight habits scale</h3>
+          <ul class="about-pillar__list">
+            <li>Quick returns keep benches usable.</li>
+            <li>Less hunting, fewer rushed grabs.</li>
+            <li>Minutes saved per person add up fast.</li>
+          </ul>
+        </article>
+        <article class="about-pillar">
+          <h3 class="about-pillar__title">Sorting protects reuse</h3>
+          <ul class="about-pillar__list">
+            <li>Sorted parts skip needless scrap.</li>
+            <li>Labeled bins beat mystery buckets.</li>
+            <li>What you route shapes what gets rescued.</li>
+          </ul>
+        </article>
+        <article class="about-pillar">
+          <h3 class="about-pillar__title">Borrow and return</h3>
+          <ul class="about-pillar__list">
+            <li>Gear goes back when you're done.</li>
+            <li>Returns keep kits ready for others.</li>
+            <li>Moving stock beats shelf hoarding.</li>
+          </ul>
+        </article>
+      </div>
+
+      <section class="about-section about-how" aria-labelledby="about-how-heading">
+        <h3 id="about-how-heading" class="about-section__heading">How this tool helps</h3>
+        <ul class="about-how__list">
+          <li><strong>Makes locations visible</strong>: home bins and labels cut mystery piles.</li>
+          <li><strong>Adds a brief pause</strong>: checkout and return surface what moved.</li>
+          <li><strong>Supports circulation</strong>: donate and take put surplus back in play.</li>
+        </ul>
+      </section>
+
+      <aside class="about-safety" role="note">
+        <h3 class="about-safety__title">Safety note</h3>
+        <p class="about-safety__body">Batteries, swollen packs, punctured cells, and unknown liquids belong in designated hazardous streams, not mixed scrap. If something is powered, leaking, or unfamiliar, pause and ask staff before it hits a bin.</p>
+      </aside>
 
       <p class="about-footnote">Prototype: runs locally in your browser with hash routes. Nothing syncs to the cloud unless you move data yourself.</p>
     </div>

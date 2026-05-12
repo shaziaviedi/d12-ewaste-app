@@ -1,5 +1,7 @@
 import { openModal } from './modal.js';
 import { iconMinus, iconPlus } from './icons.js';
+import { createFieldLabelWithImageUrlHelp } from './field-image-url-help.js';
+import { appendRequiredAsterisk } from './field-required.js';
 import { dismissModal, revealModal, scheduleModalFocus } from './modal-mount.js';
 import {
   getStockTotal,
@@ -56,12 +58,10 @@ export function openToolDetailModal(tool, { onCheckout, onReturn, onRemove }) {
 
   wrap.append(badge, locLab, locVal);
 
-  if (stock > 1 || out > 0) {
-    const inv = document.createElement('p');
-    inv.className = 'tool-detail__inventory';
-    inv.textContent = `Inventory · Pool ${stock} · On shelf ${shelf} · With borrower ${out}`;
-    wrap.appendChild(inv);
-  }
+  const inv = document.createElement('p');
+  inv.className = 'tool-detail__inventory';
+  inv.textContent = `Inventory · Qty ${stock} · On shelf ${shelf} · With borrower ${out}`;
+  wrap.appendChild(inv);
 
   if (!fullyAvail && tool.checkedOutMeta && typeof tool.checkedOutMeta === 'object') {
     const meta = tool.checkedOutMeta;
@@ -152,74 +152,29 @@ function isPhoneValid(value) {
  * }) => void} onConfirm
  */
 export function openStudentCheckoutModal(tool, onConfirm) {
-  const root = document.getElementById('modal-root');
-  if (!root) return;
-
-  const prevActive = document.activeElement;
-
-  const modal = document.createElement('div');
-  modal.className = 'modal';
-  modal.setAttribute('role', 'dialog');
-  modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-labelledby', 'checkout-modal-title');
-
-  const backdrop = document.createElement('div');
-  backdrop.className = 'modal__backdrop';
-
-  const dialog = document.createElement('div');
-  dialog.className = 'modal__dialog modal__dialog--checkout';
-
-  const shell = document.createElement('div');
-  shell.className = 'checkout-form';
-
-  const close = () => {
-    document.removeEventListener('keydown', onKeydown);
-    dismissModal(modal, () => {
-      if (prevActive instanceof HTMLElement) prevActive.focus();
-    });
-  };
-
-  const onKeydown = (e) => {
-    if (e.key === 'Escape') close();
-  };
-  document.addEventListener('keydown', onKeydown);
-
-  backdrop.addEventListener('click', close);
-
-  const backBtn = document.createElement('button');
-  backBtn.type = 'button';
-  backBtn.className = 'checkout-form__back btn';
-  backBtn.textContent = 'Back';
-  backBtn.addEventListener('click', close);
-
-  const title = document.createElement('h2');
-  title.className = 'checkout-form__title';
-  title.id = 'checkout-modal-title';
-  title.textContent = 'Student Check-out Form';
-
-  const subtitle = document.createElement('p');
-  subtitle.className = 'checkout-form__subtitle';
-  subtitle.textContent =
-    'Please fill out this form to complete the student checkout process';
-
   const stockCap = getStockTotal(tool);
 
-  const pillsRow = document.createElement('div');
-  pillsRow.className = 'checkout-form__pills';
-  const pillQty = document.createElement('span');
-  pillQty.className = 'checkout-pill';
-  pillQty.textContent = 'Quantity';
-  const pillQtyVal = document.createElement('span');
-  pillQtyVal.className = 'checkout-pill checkout-pill--value';
-  pillQtyVal.textContent = '1';
-  pillsRow.append(pillQty, pillQtyVal);
+  const wrap = document.createElement('div');
+  wrap.className = 'add-donation-body';
 
-  const mkSplitField = (topLabel, leftInput, rightInput, leftHint, rightHint) => {
+  const lede = document.createElement('p');
+  lede.className = 'add-donation-body__lede';
+  lede.textContent = `Fill out this form to complete checkout for ${tool.name ?? 'this tool'}.`;
+
+  const mkSplitField = (
+    topLabel,
+    leftInput,
+    rightInput,
+    leftHint,
+    rightHint,
+    { required = false } = {},
+  ) => {
     const block = document.createElement('div');
     block.className = 'checkout-form__field-block';
     const lab = document.createElement('p');
     lab.className = 'checkout-form__block-label';
-    lab.textContent = topLabel;
+    if (required) appendRequiredAsterisk(lab, topLabel);
+    else lab.textContent = topLabel;
     const row = document.createElement('div');
     row.className = 'checkout-form__split';
     const wrapL = document.createElement('div');
@@ -241,12 +196,13 @@ export function openStudentCheckoutModal(tool, onConfirm) {
     return block;
   };
 
-  const mkFullField = (labelText, input, subLabel = '') => {
+  const mkFullField = (labelText, input, subLabel = '', { required = false } = {}) => {
     const block = document.createElement('div');
     block.className = 'checkout-form__field-block';
     const lab = document.createElement('p');
     lab.className = 'checkout-form__block-label';
-    lab.textContent = labelText;
+    if (required) appendRequiredAsterisk(lab, labelText);
+    else lab.textContent = labelText;
     block.appendChild(lab);
     block.appendChild(input);
     if (subLabel) {
@@ -268,30 +224,36 @@ export function openStudentCheckoutModal(tool, onConfirm) {
 
   const firstNameIn = inp('checkout-form__input', '', 'text');
   firstNameIn.autocomplete = 'given-name';
+  firstNameIn.setAttribute('aria-required', 'true');
   const lastNameIn = inp('checkout-form__input', '', 'text');
   lastNameIn.autocomplete = 'family-name';
+  lastNameIn.setAttribute('aria-required', 'true');
   const nameBlock = mkSplitField(
-    'Student Full Name',
+    'Student full name',
     firstNameIn,
     lastNameIn,
-    'First Name',
-    'Last Name',
+    'First name',
+    'Last name',
+    { required: true },
   );
 
   const studentIdIn = inp('checkout-form__input', '', 'text');
   studentIdIn.autocomplete = 'off';
-  const idBlock = mkFullField('Student ID Number', studentIdIn);
+  studentIdIn.setAttribute('aria-required', 'true');
+  const idBlock = mkFullField('Student ID number', studentIdIn, '', { required: true });
 
   const dateIn = inp('checkout-form__input checkout-form__input--date', '', 'date');
-  const dateBlock = mkFullField('Date of Check-out', dateIn, 'Date');
+  dateIn.setAttribute('aria-required', 'true');
+  const dateBlock = mkFullField('Date of check-out', dateIn, 'Date', { required: true });
 
   const phoneIn = inp('checkout-form__input', '(000) 000-0000', 'tel');
   phoneIn.autocomplete = 'tel';
+  phoneIn.setAttribute('aria-required', 'true');
   const phoneBlock = document.createElement('div');
   phoneBlock.className = 'checkout-form__field-block';
   const phoneLab = document.createElement('p');
   phoneLab.className = 'checkout-form__block-label';
-  phoneLab.textContent = 'Contact Number';
+  appendRequiredAsterisk(phoneLab, 'Contact number');
   phoneBlock.appendChild(phoneLab);
   phoneBlock.appendChild(phoneIn);
   const phoneHint = document.createElement('p');
@@ -302,11 +264,14 @@ export function openStudentCheckoutModal(tool, onConfirm) {
   let qty = 1;
   const qtyInput = document.createElement('input');
   qtyInput.type = 'number';
+  qtyInput.id = 'checkout-qty-input';
   qtyInput.className = 'checkout-form__qty-input';
   qtyInput.min = '1';
   qtyInput.max = String(Math.min(999, stockCap));
   qtyInput.value = '1';
+  qtyInput.inputMode = 'numeric';
   qtyInput.setAttribute('aria-label', 'Quantity');
+  qtyInput.setAttribute('aria-required', 'true');
 
   function syncQtyDisplay() {
     const n = Math.min(
@@ -315,20 +280,19 @@ export function openStudentCheckoutModal(tool, onConfirm) {
     );
     qty = n;
     qtyInput.value = String(n);
-    pillQtyVal.textContent = String(n);
   }
 
   qtyInput.addEventListener('change', syncQtyDisplay);
+  qtyInput.addEventListener('blur', syncQtyDisplay);
   qtyInput.addEventListener('input', () => {
-    const raw = parseInt(qtyInput.value, 10);
-    if (Number.isFinite(raw) && raw > stockCap) {
-      qtyInput.value = String(stockCap);
-    }
-    pillQtyVal.textContent = qtyInput.value || '1';
+    const raw = qtyInput.value.trim();
+    if (raw === '') return;
+    const v = parseInt(raw, 10);
+    if (!Number.isFinite(v)) return;
+    const cap = Math.min(999, stockCap);
+    if (v < 1) qtyInput.value = '1';
+    else if (v > cap) qtyInput.value = String(cap);
   });
-
-  const toolbar = document.createElement('div');
-  toolbar.className = 'checkout-form__toolbar';
 
   const btnMinus = document.createElement('button');
   btnMinus.type = 'button';
@@ -352,32 +316,28 @@ export function openStudentCheckoutModal(tool, onConfirm) {
     syncQtyDisplay();
   });
 
-  const btnCheckout = document.createElement('button');
-  btnCheckout.type = 'button';
-  btnCheckout.className = 'btn checkout-form__submit';
-  btnCheckout.textContent = 'CHECKOUT';
+  const qtySection = document.createElement('div');
+  qtySection.className = 'field add-donation-qty';
+  const qtyLab = document.createElement('label');
+  qtyLab.className = 'field__label';
+  qtyLab.htmlFor = 'checkout-qty-input';
+  appendRequiredAsterisk(qtyLab, 'Quantity');
+  const qtyRow = document.createElement('div');
+  qtyRow.className = 'add-donation-qty__controls';
+  qtyRow.append(btnMinus, qtyInput, btnPlus);
+  qtySection.append(qtyLab, qtyRow);
 
-  toolbar.append(btnMinus, qtyInput, btnPlus, btnCheckout);
+  wrap.append(lede, nameBlock, idBlock, dateBlock, phoneBlock, qtySection);
 
-  shell.append(
-    backBtn,
-    title,
-    subtitle,
-    pillsRow,
-    nameBlock,
-    idBlock,
-    dateBlock,
-    phoneBlock,
-    toolbar,
-  );
+  phoneIn.addEventListener('blur', () => {
+    if (!phoneIn.value.trim()) {
+      phoneHint.classList.remove('is-visible');
+      return;
+    }
+    phoneHint.classList.toggle('is-visible', !isPhoneValid(phoneIn.value));
+  });
 
-  dialog.appendChild(shell);
-  modal.append(backdrop, dialog);
-  root.appendChild(modal);
-  revealModal(modal);
-  scheduleModalFocus(firstNameIn);
-
-  function validateAndSubmit() {
+  function validateAndSubmit(close) {
     const firstName = firstNameIn.value.trim();
     const lastName = lastNameIn.value.trim();
     const studentId = studentIdIn.value.trim();
@@ -408,6 +368,11 @@ export function openStudentCheckoutModal(tool, onConfirm) {
     }
 
     syncQtyDisplay();
+    const cap = Math.min(999, stockCap);
+    if (!Number.isFinite(qty) || qty < 1 || qty > cap) {
+      qtyInput.focus();
+      return;
+    }
 
     onConfirm({
       firstName,
@@ -420,14 +385,20 @@ export function openStudentCheckoutModal(tool, onConfirm) {
     close();
   }
 
-  btnCheckout.addEventListener('click', validateAndSubmit);
-
-  phoneIn.addEventListener('blur', () => {
-    if (!phoneIn.value.trim()) {
-      phoneHint.classList.remove('is-visible');
-      return;
-    }
-    phoneHint.classList.toggle('is-visible', !isPhoneValid(phoneIn.value));
+  openModal({
+    title: 'Student check-out',
+    dialogClass: 'modal__dialog--checkout',
+    body: wrap,
+    actions: (close) => [
+      { label: 'Cancel', variant: 'ghost', onClick: (c) => c() },
+      {
+        label: 'Check out',
+        variant: 'primary',
+        onClick: (c) => {
+          validateAndSubmit(c);
+        },
+      },
+    ],
   });
 }
 
@@ -540,7 +511,7 @@ export function openItemReturnSubmissionModal(tool, handlers) {
   };
   mkPill('Out (borrower)', String(outCap));
   mkPill('On shelf', String(shelf));
-  mkPill('Pool', String(stock));
+  mkPill('Qty', String(stock));
 
   const pillReturning = document.createElement('span');
   pillReturning.className = 'checkout-pill';
@@ -821,27 +792,32 @@ export function openRemoveToolConfirmModal(tool, onConfirm) {
 export function openAddToolModal(toolCategories, onSubmit) {
   const wrap = document.createElement('div');
 
-  const mkField = (label, child) => {
+  const mkField = (labelText, child, { required = false } = {}) => {
     const f = document.createElement('div');
     f.className = 'field';
     const lab = document.createElement('label');
     lab.className = 'field__label';
-    lab.textContent = label;
+    if (child.id) lab.htmlFor = child.id;
+    if (required) appendRequiredAsterisk(lab, labelText);
+    else lab.textContent = labelText;
     f.append(lab, child);
     return f;
   };
 
   const nameInput = document.createElement('input');
+  nameInput.id = 'add-tool-name';
   nameInput.type = 'text';
   nameInput.className = 'field__input';
   nameInput.required = true;
+  nameInput.autocomplete = 'off';
   nameInput.placeholder = 'Tool name';
 
   const catFieldset = document.createElement('fieldset');
   catFieldset.className = 'field category-field';
+  catFieldset.setAttribute('aria-required', 'true');
   const catLegend = document.createElement('legend');
   catLegend.className = 'field__label category-field__legend';
-  catLegend.textContent = 'Category';
+  appendRequiredAsterisk(catLegend, 'Category');
 
   const radioGroup = document.createElement('div');
   radioGroup.className = 'category-radio-list';
@@ -877,35 +853,93 @@ export function openAddToolModal(toolCategories, onSubmit) {
     radioGroup.appendChild(label);
   });
 
-  const firstRadio = radioGroup.querySelector('input[type="radio"]');
-  if (firstRadio instanceof HTMLInputElement) firstRadio.checked = true;
-
   catFieldset.append(catLegend, radioGroup);
 
-  const stockInput = document.createElement('input');
-  stockInput.type = 'number';
-  stockInput.className = 'field__input';
-  stockInput.min = '1';
-  stockInput.max = '9999';
-  stockInput.value = '1';
-  stockInput.setAttribute('aria-label', 'Identical units in pool');
+  let qty = 1;
+  const qtyInput = document.createElement('input');
+  qtyInput.type = 'number';
+  qtyInput.id = 'add-tool-qty-input';
+  qtyInput.className = 'checkout-form__qty-input';
+  qtyInput.min = '1';
+  qtyInput.max = '9999';
+  qtyInput.value = '1';
+  qtyInput.inputMode = 'numeric';
+  qtyInput.setAttribute('aria-label', 'Quantity');
+
+  function syncQtyDisplay() {
+    const n = Math.min(9999, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+    qty = n;
+    qtyInput.value = String(n);
+  }
+
+  qtyInput.addEventListener('change', syncQtyDisplay);
+  qtyInput.addEventListener('blur', syncQtyDisplay);
+  qtyInput.addEventListener('input', () => {
+    const raw = qtyInput.value.trim();
+    if (raw === '') return;
+    const v = parseInt(raw, 10);
+    if (!Number.isFinite(v)) return;
+    if (v < 1) qtyInput.value = '1';
+    else if (v > 9999) qtyInput.value = '9999';
+  });
+
+  const btnMinus = document.createElement('button');
+  btnMinus.type = 'button';
+  btnMinus.className = 'checkout-form__qty-btn';
+  btnMinus.setAttribute('aria-label', 'Decrease quantity');
+  btnMinus.appendChild(iconMinus(22));
+  btnMinus.addEventListener('click', () => {
+    qtyInput.value = String(Math.max(1, (parseInt(qtyInput.value, 10) || 1) - 1));
+    syncQtyDisplay();
+  });
+
+  const btnPlus = document.createElement('button');
+  btnPlus.type = 'button';
+  btnPlus.className = 'checkout-form__qty-btn';
+  btnPlus.setAttribute('aria-label', 'Increase quantity');
+  btnPlus.appendChild(iconPlus(22));
+  btnPlus.addEventListener('click', () => {
+    qtyInput.value = String(Math.min(9999, (parseInt(qtyInput.value, 10) || 1) + 1));
+    syncQtyDisplay();
+  });
+
+  const qtySection = document.createElement('div');
+  qtySection.className = 'field add-donation-qty';
+  const qtyLab = document.createElement('label');
+  qtyLab.className = 'field__label';
+  qtyLab.htmlFor = 'add-tool-qty-input';
+  qtyLab.textContent = 'Quantity';
+  const qtyRow = document.createElement('div');
+  qtyRow.className = 'add-donation-qty__controls';
+  qtyRow.append(btnMinus, qtyInput, btnPlus);
+  qtySection.append(qtyLab, qtyRow);
 
   const locInput = document.createElement('input');
+  locInput.id = 'add-tool-location';
   locInput.type = 'text';
   locInput.className = 'field__input';
-  locInput.placeholder = 'e.g. Cabinet A · Bin 3 (optional)';
+  locInput.autocomplete = 'off';
+  locInput.placeholder = 'e.g. Cabinet A · Bin 3';
 
   const imgInput = document.createElement('input');
+  imgInput.id = 'add-tool-image-url';
   imgInput.type = 'url';
   imgInput.className = 'field__input';
   imgInput.placeholder = 'Image URL https://… (optional)';
 
+  const imgWrap = document.createElement('div');
+  imgWrap.className = 'field';
+  imgWrap.append(
+    createFieldLabelWithImageUrlHelp({ inputId: 'add-tool-image-url' }),
+    imgInput,
+  );
+
   wrap.append(
-    mkField('Name', nameInput),
+    mkField('Name', nameInput, { required: true }),
     catFieldset,
-    mkField('Identical units in pool', stockInput),
-    mkField('Shop storage location', locInput),
-    mkField('Image URL', imgInput),
+    qtySection,
+    mkField('Shop storage location', locInput, { required: true }),
+    imgWrap,
   );
 
   openModal({
@@ -922,22 +956,26 @@ export function openAddToolModal(toolCategories, onSubmit) {
             `input[name="${radioName}"]:checked`,
           );
           const category = checked?.value ?? '';
-          if (!name || !category) {
-            if (!name) nameInput.focus();
-            else {
-              const first = wrap.querySelector(`input[name="${radioName}"]`);
-              if (first instanceof HTMLElement) first.focus();
-            }
+          const homeLocation = locInput.value.trim();
+          if (!name) {
+            nameInput.focus();
             return;
           }
-          const stockRaw = parseInt(stockInput.value, 10);
-          const stockQuantity = Number.isFinite(stockRaw)
-            ? Math.min(9999, Math.max(1, stockRaw))
-            : 1;
+          if (!category) {
+            const first = wrap.querySelector(`input[name="${radioName}"]`);
+            if (first instanceof HTMLElement) first.focus();
+            return;
+          }
+          if (!homeLocation) {
+            locInput.focus();
+            return;
+          }
+          syncQtyDisplay();
+          const stockQuantity = qty;
           onSubmit({
             name,
             category,
-            homeLocation: locInput.value.trim(),
+            homeLocation,
             image: imgInput.value.trim(),
             stockQuantity,
           });
